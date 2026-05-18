@@ -1,0 +1,1849 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Atlas of Life — by iana</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=DM+Sans:wght@300;400;500&family=Space+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --navy: #0a0e1a;
+    --navy2: #0d1529;
+    --emerald: #1a6b52;
+    --emerald-soft: #2a9d78;
+    --emerald-glow: rgba(42,157,120,0.18);
+    --purple: #4a3580;
+    --purple-soft: #7c5cbf;
+    --purple-glow: rgba(124,92,191,0.18);
+    --sky: #1e6fa0;
+    --sky-soft: #3aa3d4;
+    --sky-glow: rgba(58,163,212,0.18);
+    --gold: #c9a84c;
+    --mist: rgba(230,240,255,0.85);
+    --glass: rgba(255,255,255,0.06);
+    --glass-border: rgba(255,255,255,0.12);
+    --text: #dde8f5;
+    --text-dim: rgba(200,218,240,0.6);
+    --text-bright: #f0f6ff;
+  }
+
+  *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--navy);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 300;
+    overflow-x: hidden;
+    min-height: 100vh;
+  }
+
+  /* ===== LOADING SCREEN ===== */
+  #loader {
+    position: fixed; inset: 0;
+    background: var(--navy);
+    z-index: 9999;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+    transition: opacity 0.8s ease, visibility 0.8s ease;
+  }
+  #loader.hidden { opacity: 0; visibility: hidden; }
+  .loader-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(2rem, 6vw, 4rem);
+    font-weight: 300;
+    letter-spacing: 0.15em;
+    color: var(--text-bright);
+    opacity: 0;
+    animation: fadeUp 1s ease 0.3s forwards;
+  }
+  .loader-sub {
+    font-size: 0.75rem;
+    letter-spacing: 0.3em;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    opacity: 0;
+    animation: fadeUp 1s ease 0.6s forwards;
+  }
+  .loader-bar {
+    width: 200px; height: 1px;
+    background: var(--glass-border);
+    overflow: hidden;
+    position: relative;
+  }
+  .loader-bar::after {
+    content:'';
+    position: absolute;
+    left: -100%; top: 0;
+    width: 100%; height: 100%;
+    background: linear-gradient(90deg, transparent, var(--sky-soft), var(--emerald-soft));
+    animation: loaderSlide 1.8s ease 0.2s forwards;
+  }
+  @keyframes loaderSlide { to { left: 100%; } }
+  @keyframes fadeUp {
+    from { opacity:0; transform: translateY(16px); }
+    to { opacity:1; transform: translateY(0); }
+  }
+
+  /* ===== CANVAS ===== */
+  #cosmos { position: fixed; inset:0; z-index:0; pointer-events:none; }
+
+  /* ===== NAVBAR ===== */
+  nav {
+    position: fixed; top:0; left:0; right:0; z-index:100;
+    padding: 18px 40px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: rgba(10,14,26,0.6);
+    backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--glass-border);
+    transition: background 0.3s;
+  }
+  .nav-logo {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.2rem;
+    font-weight: 400;
+    letter-spacing: 0.1em;
+    color: var(--text-bright);
+    text-decoration: none;
+  }
+  .nav-links { display: flex; gap: 32px; }
+  .nav-links a {
+    font-size: 0.75rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    text-decoration: none;
+    transition: color 0.3s;
+  }
+  .nav-links a:hover { color: var(--text-bright); }
+
+  /* ===== SECTIONS ===== */
+  section { position: relative; z-index:1; }
+
+  /* ===== HERO ===== */
+  #hero {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 80px 24px 60px;
+  }
+  .hero-label {
+    font-size: 0.7rem;
+    letter-spacing: 0.4em;
+    text-transform: uppercase;
+    color: var(--emerald-soft);
+    margin-bottom: 20px;
+    opacity: 0;
+    animation: fadeUp 1s ease 1.2s forwards;
+  }
+  .hero-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(3.5rem, 12vw, 9rem);
+    font-weight: 300;
+    line-height: 0.9;
+    letter-spacing: -0.02em;
+    color: var(--text-bright);
+    opacity: 0;
+    animation: fadeUp 1.2s ease 1.4s forwards;
+    position: relative;
+  }
+  .hero-title em {
+    font-style: italic;
+    color: transparent;
+    -webkit-text-stroke: 1px rgba(230,240,255,0.4);
+  }
+  .hero-by {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(0.9rem, 2vw, 1.2rem);
+    font-style: italic;
+    color: var(--gold);
+    letter-spacing: 0.15em;
+    margin-top: 10px;
+    opacity: 0;
+    animation: fadeUp 1s ease 1.6s forwards;
+  }
+  .hero-sub {
+    max-width: 560px;
+    font-size: clamp(0.85rem, 2vw, 1rem);
+    line-height: 1.8;
+    color: var(--text-dim);
+    margin-top: 24px;
+    opacity: 0;
+    animation: fadeUp 1s ease 1.8s forwards;
+    font-style: italic;
+  }
+  .hero-orbit {
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    width: 320px; height: 320px;
+    border: 1px solid rgba(255,255,255,0.05);
+    border-radius: 50%;
+    animation: orbitSpin 20s linear infinite;
+    pointer-events: none;
+  }
+  .hero-orbit::after {
+    content:'';
+    position: absolute;
+    top: -3px; left: 50%;
+    width: 6px; height: 6px;
+    background: var(--sky-soft);
+    border-radius: 50%;
+    box-shadow: 0 0 10px var(--sky-soft);
+  }
+  .hero-orbit2 {
+    width: 460px; height: 460px;
+    animation-duration: 35s;
+    animation-direction: reverse;
+    border-color: rgba(255,255,255,0.03);
+  }
+  .hero-orbit2::after { background: var(--emerald-soft); box-shadow: 0 0 10px var(--emerald-soft); }
+  @keyframes orbitSpin { from { transform: translate(-50%,-50%) rotate(0deg); } to { transform: translate(-50%,-50%) rotate(360deg); } }
+  .hero-scroll {
+    margin-top: 48px;
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+    opacity: 0;
+    animation: fadeUp 1s ease 2.2s forwards;
+  }
+  .hero-scroll span { font-size: 0.65rem; letter-spacing: 0.3em; text-transform: uppercase; color: var(--text-dim); }
+  .scroll-line {
+    width: 1px; height: 40px;
+    background: linear-gradient(to bottom, var(--text-dim), transparent);
+    animation: scrollPulse 2s ease-in-out infinite;
+  }
+  @keyframes scrollPulse { 0%,100%{opacity:0.4} 50%{opacity:1} }
+
+  /* ===== CATEGORY CARDS ===== */
+  #categories {
+    padding: 80px 24px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+  }
+  .section-eyebrow {
+    font-size: 0.7rem;
+    letter-spacing: 0.35em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin-bottom: 8px;
+    text-align: center;
+  }
+  .cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 20px;
+    width: 100%;
+    max-width: 960px;
+    margin-top: 16px;
+  }
+  .cat-card {
+    background: var(--glass);
+    border: 1px solid var(--glass-border);
+    backdrop-filter: blur(16px);
+    border-radius: 20px;
+    padding: 36px 28px;
+    cursor: pointer;
+    transition: transform 0.4s cubic-bezier(0.23,1,0.32,1), box-shadow 0.4s, border-color 0.4s;
+    position: relative;
+    overflow: hidden;
+    opacity: 0;
+    transform: translateY(30px);
+  }
+  .cat-card.visible { opacity:1; transform: translateY(0); transition: opacity 0.7s ease, transform 0.7s ease, box-shadow 0.4s, border-color 0.4s; }
+  .cat-card::before {
+    content:'';
+    position: absolute; inset:0;
+    border-radius: 20px;
+    opacity: 0;
+    transition: opacity 0.4s;
+  }
+  .cat-card:hover { transform: translateY(-6px) rotateX(2deg) rotateY(-2deg); }
+  .cat-card--human::before { background: radial-gradient(circle at 60% 30%, rgba(58,163,212,0.15), transparent 70%); }
+  .cat-card--animal::before { background: radial-gradient(circle at 60% 30%, rgba(201,168,76,0.12), transparent 70%); }
+  .cat-card--plant::before { background: radial-gradient(circle at 60% 30%, rgba(42,157,120,0.15), transparent 70%); }
+  .cat-card--human:hover { border-color: rgba(58,163,212,0.4); box-shadow: 0 20px 60px rgba(58,163,212,0.15); }
+  .cat-card--animal:hover { border-color: rgba(201,168,76,0.35); box-shadow: 0 20px 60px rgba(201,168,76,0.12); }
+  .cat-card--plant:hover { border-color: rgba(42,157,120,0.4); box-shadow: 0 20px 60px rgba(42,157,120,0.15); }
+  .cat-card:hover::before { opacity: 1; }
+  .cat-icon { font-size: 2.2rem; margin-bottom: 16px; display: block; }
+  .cat-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.6rem;
+    font-weight: 400;
+    color: var(--text-bright);
+    margin-bottom: 8px;
+  }
+  .cat-desc { font-size: 0.82rem; line-height: 1.7; color: var(--text-dim); }
+  .cat-arrow {
+    display: inline-flex; align-items: center; gap: 6px;
+    margin-top: 20px;
+    font-size: 0.72rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    transition: color 0.3s, gap 0.3s;
+  }
+  .cat-card:hover .cat-arrow { color: var(--text-bright); gap: 10px; }
+
+  /* ===== CONTENT SECTIONS ===== */
+  .content-section {
+    padding: 100px 24px;
+    max-width: 800px;
+    margin: 0 auto;
+  }
+  .section-header {
+    text-align: center;
+    margin-bottom: 60px;
+  }
+  .section-tag {
+    display: inline-block;
+    font-size: 0.65rem;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    padding: 5px 14px;
+    border-radius: 20px;
+    margin-bottom: 16px;
+  }
+  .tag-human { background: rgba(58,163,212,0.12); color: var(--sky-soft); border: 1px solid rgba(58,163,212,0.25); }
+  .tag-animal { background: rgba(201,168,76,0.1); color: var(--gold); border: 1px solid rgba(201,168,76,0.22); }
+  .tag-plant { background: rgba(42,157,120,0.12); color: var(--emerald-soft); border: 1px solid rgba(42,157,120,0.25); }
+  .section-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(2.2rem, 6vw, 3.8rem);
+    font-weight: 300;
+    line-height: 1.1;
+    color: var(--text-bright);
+    margin-bottom: 12px;
+  }
+  .section-lead {
+    font-size: 0.9rem;
+    line-height: 1.8;
+    color: var(--text-dim);
+    font-style: italic;
+    max-width: 520px;
+    margin: 0 auto;
+  }
+  .divider {
+    width: 40px; height: 1px;
+    margin: 24px auto;
+  }
+  .divider-human { background: linear-gradient(90deg, transparent, var(--sky-soft), transparent); }
+  .divider-animal { background: linear-gradient(90deg, transparent, var(--gold), transparent); }
+  .divider-plant { background: linear-gradient(90deg, transparent, var(--emerald-soft), transparent); }
+
+  /* ===== TREE SYSTEM ===== */
+  .tree { display: flex; flex-direction: column; gap: 4px; }
+  .tree-item {
+    background: var(--glass);
+    border: 1px solid var(--glass-border);
+    backdrop-filter: blur(12px);
+    border-radius: 14px;
+    overflow: hidden;
+    opacity: 0;
+    transform: translateX(-20px);
+    transition: opacity 0.6s ease, transform 0.6s ease;
+  }
+  .tree-item.visible { opacity: 1; transform: translateX(0); }
+  .tree-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 18px 20px;
+    cursor: pointer;
+    user-select: none;
+    transition: background 0.2s;
+  }
+  .tree-header:hover { background: rgba(255,255,255,0.04); }
+  .tree-header-left { display: flex; align-items: center; gap: 12px; }
+  .tree-icon { font-size: 1rem; opacity: 0.8; }
+  .tree-label {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.15rem;
+    font-weight: 400;
+    color: var(--text-bright);
+  }
+  .tree-toggle {
+    width: 20px; height: 20px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.7rem;
+    color: var(--text-dim);
+    transition: transform 0.3s, color 0.3s;
+    flex-shrink: 0;
+  }
+  .tree-item.open .tree-toggle { transform: rotate(180deg); color: var(--text-bright); }
+  .tree-body {
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.5s cubic-bezier(0.23,1,0.32,1);
+    padding: 0 20px;
+  }
+  .tree-body.open { max-height: 2000px; padding-bottom: 16px; }
+  .tree-desc {
+    font-size: 0.84rem;
+    line-height: 1.85;
+    color: var(--text-dim);
+    margin-bottom: 12px;
+    padding-top: 4px;
+  }
+
+  /* nested branches */
+  .branch { display: flex; flex-direction: column; gap: 3px; }
+  .branch-item {
+    border-radius: 10px;
+    overflow: hidden;
+    border: 1px solid rgba(255,255,255,0.06);
+  }
+  .branch-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 16px;
+    cursor: pointer;
+    background: rgba(255,255,255,0.025);
+    transition: background 0.2s;
+  }
+  .branch-header:hover { background: rgba(255,255,255,0.05); }
+  .branch-label {
+    font-size: 0.88rem;
+    font-weight: 400;
+    color: var(--text);
+    display: flex; align-items: center; gap: 8px;
+  }
+  .branch-dot {
+    width: 5px; height: 5px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .dot-human { background: var(--sky-soft); }
+  .dot-animal { background: var(--gold); }
+  .dot-plant { background: var(--emerald-soft); }
+  .branch-toggle { font-size: 0.6rem; color: var(--text-dim); transition: transform 0.3s; }
+  .branch-item.open .branch-toggle { transform: rotate(180deg); }
+  .branch-body {
+    max-height: 0; overflow: hidden;
+    transition: max-height 0.4s cubic-bezier(0.23,1,0.32,1);
+    background: rgba(0,0,0,0.15);
+  }
+  .branch-body.open { max-height: 800px; }
+  .branch-content { padding: 12px 16px 14px 28px; }
+  .branch-content p {
+    font-size: 0.82rem;
+    line-height: 1.8;
+    color: var(--text-dim);
+    margin-bottom: 6px;
+  }
+  .branch-content p:last-child { margin-bottom: 0; }
+
+  /* sub branches */
+  .sub-branch { margin-top: 8px; display: flex; flex-direction: column; gap: 2px; }
+  .sub-item {
+    display: flex; align-items: flex-start; gap: 8px;
+    padding: 6px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+  }
+  .sub-item:last-child { border-bottom: none; }
+  .sub-dot { width: 3px; height: 3px; border-radius: 50%; background: var(--text-dim); margin-top: 7px; flex-shrink: 0; }
+  .sub-text { font-size: 0.78rem; line-height: 1.7; color: var(--text-dim); }
+  .sub-term { font-family: 'Space Mono', monospace; font-size: 0.72rem; color: var(--text); }
+
+  /* quote */
+  .quote-block {
+    margin: 24px 0 8px;
+    padding: 16px 20px;
+    border-left: 2px solid;
+    border-radius: 0 10px 10px 0;
+    background: rgba(255,255,255,0.03);
+  }
+  .quote-block.q-human { border-color: var(--sky-soft); }
+  .quote-block.q-animal { border-color: var(--gold); }
+  .quote-block.q-plant { border-color: var(--emerald-soft); }
+  .quote-text {
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
+    font-size: 1rem;
+    line-height: 1.6;
+    color: var(--mist);
+  }
+
+  /* ===== SECTION DIVIDERS ===== */
+  .section-sep {
+    position: relative;
+    height: 120px;
+    display: flex; align-items: center; justify-content: center;
+    z-index: 1;
+  }
+  .section-sep::before {
+    content:'';
+    position: absolute;
+    left: 50%; top: 50%;
+    transform: translate(-50%,-50%);
+    width: 1px; height: 80px;
+    background: linear-gradient(to bottom, transparent, var(--glass-border), transparent);
+  }
+  .section-sep-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    border: 1px solid var(--glass-border);
+    background: var(--navy);
+    z-index: 1;
+  }
+
+  /* ===== ENDING ===== */
+  #ending {
+    padding: 100px 24px 60px;
+    text-align: center;
+    position: relative;
+    z-index: 1;
+  }
+  .ending-quote {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(1.2rem, 4vw, 2rem);
+    font-weight: 300;
+    font-style: italic;
+    line-height: 1.5;
+    color: var(--text-bright);
+    max-width: 680px;
+    margin: 0 auto 60px;
+    opacity: 0;
+  }
+  .ending-quote.visible { animation: fadeUp 1s ease forwards; }
+  .ending-line {
+    width: 60px; height: 1px;
+    background: linear-gradient(90deg, transparent, var(--glass-border), transparent);
+    margin: 0 auto 40px;
+  }
+  .ending-credit {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.72rem;
+    letter-spacing: 0.2em;
+    color: var(--text-dim);
+  }
+  .ending-credit span { color: var(--text-bright); }
+
+  /* ===== SCROLLBAR ===== */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: var(--navy); }
+  ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 2px; }
+
+  /* ===== MOBILE ===== */
+  @media(max-width:600px) {
+    nav { padding: 14px 20px; }
+    .nav-links { gap: 20px; }
+    .nav-links a { font-size: 0.65rem; }
+    .content-section { padding: 70px 16px; }
+    .hero-orbit, .hero-orbit2 { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Loading -->
+<div id="loader">
+  <div class="loader-title">Atlas of Life</div>
+  <div class="loader-sub">Memuat peta kehidupan...</div>
+  <div class="loader-bar"></div>
+</div>
+
+<!-- Canvas cosmos -->
+<canvas id="cosmos"></canvas>
+
+<!-- Navbar -->
+<nav>
+  <a href="#hero" class="nav-logo">Atlas of Life</a>
+  <div class="nav-links">
+    <a href="#human">Manusia</a>
+    <a href="#animal">Hewan</a>
+    <a href="#plant">Tumbuhan</a>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section id="hero">
+  <div class="hero-orbit"></div>
+  <div class="hero-orbit hero-orbit2"></div>
+  <div class="hero-label">Edukasi Biologi Premium — 2026</div>
+  <h1 class="hero-title">Atlas <em>of</em> Life</h1>
+  <div class="hero-by">by iana</div>
+  <p class="hero-sub">"A living map of human, animal, and plant life — from cells to consciousness."</p>
+  <div class="hero-scroll">
+    <div class="scroll-line"></div>
+    <span>Jelajahi</span>
+  </div>
+</section>
+
+<!-- CATEGORIES -->
+<section id="categories">
+  <div class="section-eyebrow">Tiga Dunia Kehidupan</div>
+  <div class="cards-grid">
+    <div class="cat-card cat-card--human" onclick="document.getElementById('human').scrollIntoView({behavior:'smooth'})">
+      <span class="cat-icon">🧬</span>
+      <div class="cat-title">Human Anatomy</div>
+      <div class="cat-desc">Dari sel tunggal hingga kesadaran — perjalanan luar biasa tubuh manusia, tersusun dalam sistem yang saling menjaga.</div>
+      <div class="cat-arrow">Pelajari <span>→</span></div>
+    </div>
+    <div class="cat-card cat-card--animal" onclick="document.getElementById('animal').scrollIntoView({behavior:'smooth'})">
+      <span class="cat-icon">🐾</span>
+      <div class="cat-title">Animal Anatomy</div>
+      <div class="cat-desc">Beragam cara makhluk hidup bertahan — setiap spesies memiliki arsitektur tubuh yang unik dan menakjubkan.</div>
+      <div class="cat-arrow">Pelajari <span>→</span></div>
+    </div>
+    <div class="cat-card cat-card--plant" onclick="document.getElementById('plant').scrollIntoView({behavior:'smooth'})">
+      <span class="cat-icon">🌱</span>
+      <div class="cat-title">Plant Anatomy</div>
+      <div class="cat-desc">Pabrik energi diam yang menghidupi seluruh biosfer — tumbuhan bekerja dalam sunyi tanpa henti.</div>
+      <div class="cat-arrow">Pelajari <span>→</span></div>
+    </div>
+  </div>
+</section>
+
+<div class="section-sep"><div class="section-sep-dot"></div></div>
+
+<!-- ===== HUMAN ===== -->
+<section id="human" class="content-section">
+  <div class="section-header">
+    <span class="section-tag tag-human">Anatomi Manusia</span>
+    <h2 class="section-title">Human<br><em style="font-style:italic;color:var(--sky-soft)">Anatomy</em></h2>
+    <div class="divider divider-human"></div>
+    <p class="section-lead">Sebuah eksplorasi mendalam dari awal kehidupan manusia — sel, organ, sistem, hingga misteri kesadaran.</p>
+  </div>
+
+  <div class="tree">
+
+    <!-- 1. Early Life -->
+    <div class="tree-item">
+      <div class="tree-header" onclick="toggleTree(this)">
+        <div class="tree-header-left">
+          <span class="tree-icon">🧬</span>
+          <span class="tree-label">Early Life — Awal Kehidupan</span>
+        </div>
+        <span class="tree-toggle">▾</span>
+      </div>
+      <div class="tree-body">
+        <p class="tree-desc">Perjalanan manusia dimulai dari sebuah peristiwa luar biasa: pertemuan dua sel menjadi satu.</p>
+        <div class="branch">
+          <div class="branch-item">
+            <div class="branch-header" onclick="toggleBranch(this)">
+              <span class="branch-label"><span class="branch-dot dot-human"></span>Fertilisasi — Pembuahan</span>
+              <span class="branch-toggle">▾</span>
+            </div>
+            <div class="branch-body">
+              <div class="branch-content">
+                <p><strong>Zigot</strong> terbentuk saat sel sperma bertemu sel telur (ovum). Bayangkan: dari miliaran sperma, hanya satu yang berhasil — dan dari sanalah kamu ada.</p>
+                <div class="sub-branch">
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text"><span class="sub-term">Zigot</span> — sel pertama kehidupan, berisi 46 kromosom (23 dari ayah, 23 dari ibu)</span></div>
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text">Pembelahan sel dimulai dalam 24 jam, menuju pembentukan embrio</span></div>
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text">Informasi genetik lengkap sudah tersimpan sejak detik pertama</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="branch-item">
+            <div class="branch-header" onclick="toggleBranch(this)">
+              <span class="branch-label"><span class="branch-dot dot-human"></span>Embrio & Gastrulasi</span>
+              <span class="branch-toggle">▾</span>
+            </div>
+            <div class="branch-body">
+              <div class="branch-content">
+                <p>Setelah zigot, sel-sel terus membelah membentuk <strong>embrio</strong>. Proses <span class="sub-term">gastrulasi</span> (pembentukan lapisan tubuh) terjadi sekitar minggu ke-3.</p>
+                <div class="sub-branch">
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text"><span class="sub-term">Ektoderm</span> → akan menjadi kulit dan sistem saraf</span></div>
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text"><span class="sub-term">Mesoderm</span> → akan menjadi otot, tulang, dan jantung</span></div>
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text"><span class="sub-term">Endoderm</span> → akan menjadi organ pencernaan dan pernapasan</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="branch-item">
+            <div class="branch-header" onclick="toggleBranch(this)">
+              <span class="branch-label"><span class="branch-dot dot-human"></span>Organogenesis — Pembentukan Organ</span>
+              <span class="branch-toggle">▾</span>
+            </div>
+            <div class="branch-body">
+              <div class="branch-content">
+                <p>Minggu ke-4 hingga 8: organ-organ mulai terbentuk. Jantung mulai berdetak, otak mulai berkembang — ini adalah momen paling dramatis dalam kehidupan manusia.</p>
+                <div class="sub-branch">
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text">Jantung berdetak pertama kali di minggu ke-4 — suara kehidupan paling awal</span></div>
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text">Otak dan sumsum tulang belakang mulai terbentuk dari <span class="sub-term">neural tube</span></span></div>
+                </div>
+                <div class="quote-block q-human">
+                  <div class="quote-text">"Human life begins as a miracle of infinite possibility."</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. Cells & Tissues -->
+    <div class="tree-item">
+      <div class="tree-header" onclick="toggleTree(this)">
+        <div class="tree-header-left">
+          <span class="tree-icon">🔬</span>
+          <span class="tree-label">Cells & Tissues — Sel & Jaringan</span>
+        </div>
+        <span class="tree-toggle">▾</span>
+      </div>
+      <div class="tree-body">
+        <p class="tree-desc">Tubuh manusia terdiri dari sekitar 37 triliun sel. Setiap sel adalah sebuah pabrik hidup yang bekerja 24 jam tanpa henti.</p>
+        <div class="branch">
+          <div class="branch-item">
+            <div class="branch-header" onclick="toggleBranch(this)">
+              <span class="branch-label"><span class="branch-dot dot-human"></span>Struktur Sel</span>
+              <span class="branch-toggle">▾</span>
+            </div>
+            <div class="branch-body">
+              <div class="branch-content">
+                <p>Sel adalah unit terkecil kehidupan. Di dalamnya terdapat berbagai organel (bagian-bagian kecil) yang punya tugas masing-masing, seperti kota mini yang terorganisir.</p>
+                <div class="sub-branch">
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text"><span class="sub-term">Membran Sel</span> — pelindung sel, seperti tembok kota. Mengatur apa yang masuk dan keluar.</span></div>
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text"><span class="sub-term">Nukleus (Inti Sel)</span> — pusat kendali sel, tempat <span class="sub-term">DNA</span> (cetak biru kehidupan) tersimpan</span></div>
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text"><span class="sub-term">Mitokondria</span> — pembangkit listrik sel. Menghasilkan energi dalam bentuk <span class="sub-term">ATP</span>. Tanpanya, sel tidak bisa bergerak.</span></div>
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text"><span class="sub-term">Ribosom</span> — mesin pembuat protein. Membaca instruksi dari <span class="sub-term">RNA</span> untuk merakit asam amino.</span></div>
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text"><span class="sub-term">Aparatus Golgi</span> — "kantor pos" sel. Mengemas dan mengirimkan protein ke tujuannya.</span></div>
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text"><span class="sub-term">DNA/RNA</span> — informasi genetik. DNA seperti buku resep lengkap; RNA adalah salinan resep yang dibawa ke dapur (ribosom).</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="branch-item">
+            <div class="branch-header" onclick="toggleBranch(this)">
+              <span class="branch-label"><span class="branch-dot dot-human"></span>Jaringan Tubuh</span>
+              <span class="branch-toggle">▾</span>
+            </div>
+            <div class="branch-body">
+              <div class="branch-content">
+                <p>Kumpulan sel yang sejenis membentuk <strong>jaringan</strong>. Ada 4 jenis jaringan utama dalam tubuh manusia:</p>
+                <div class="sub-branch">
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text"><span class="sub-term">Jaringan Epitel</span> — melapisi permukaan tubuh dan organ. Seperti wallpaper pelindung.</span></div>
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text"><span class="sub-term">Jaringan Ikat</span> — mengikat dan menyokong organ. Contoh: tulang, darah, lemak.</span></div>
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text"><span class="sub-term">Jaringan Otot</span> — menggerakkan tubuh. Terdiri dari otot rangka, jantung, dan polos.</span></div>
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text"><span class="sub-term">Jaringan Saraf</span> — mengirim sinyal listrik. <span class="sub-term">Neuron</span> adalah selnya — seperti kabel listrik biologis.</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="branch-item">
+            <div class="branch-header" onclick="toggleBranch(this)">
+              <span class="branch-label"><span class="branch-dot dot-human"></span>Regenerasi Sel</span>
+              <span class="branch-toggle">▾</span>
+            </div>
+            <div class="branch-body">
+              <div class="branch-content">
+                <p>Tubuhmu terus-menerus memperbaiki diri. Kulit berganti setiap ~2 minggu, sel darah merah setiap 120 hari.</p>
+                <div class="sub-branch">
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text">Proses regenerasi dikontrol oleh <span class="sub-term">stem cell</span> (sel induk) — sel ajaib yang bisa menjadi sel jenis apapun</span></div>
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text">Kerusakan DNA dicegah oleh mekanisme perbaikan sel yang sangat canggih</span></div>
+                </div>
+                <div class="quote-block q-human">
+                  <div class="quote-text">"A cell is a universe working in silence."</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. Organs -->
+    <div class="tree-item">
+      <div class="tree-header" onclick="toggleTree(this)">
+        <div class="tree-header-left">
+          <span class="tree-icon">🫀</span>
+          <span class="tree-label">Organs — Organ Vital</span>
+        </div>
+        <span class="tree-toggle">▾</span>
+      </div>
+      <div class="tree-body">
+        <p class="tree-desc">Organ adalah unit fungsional yang lebih besar — kumpulan jaringan yang bekerja sama untuk satu tujuan besar.</p>
+        <div class="branch">
+          <div class="branch-item">
+            <div class="branch-header" onclick="toggleBranch(this)">
+              <span class="branch-label"><span class="branch-dot dot-human"></span>Jantung (Heart)</span>
+              <span class="branch-toggle">▾</span>
+            </div>
+            <div class="branch-body">
+              <div class="branch-content">
+                <p>Pompa otot yang bekerja tanpa henti sejak kita dalam kandungan. Berdetak sekitar 100.000 kali per hari.</p>
+                <div class="sub-branch">
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text">4 ruang jantung: 2 atrium (penerima darah) dan 2 ventrikel (pemompa darah)</span></div>
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text">Memompa sekitar 5 liter darah per menit — mengaliri seluruh tubuh</span></div>
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text">Sisi kiri memompa ke seluruh tubuh, sisi kanan ke paru-paru untuk mengambil oksigen</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="branch-item">
+            <div class="branch-header" onclick="toggleBranch(this)">
+              <span class="branch-label"><span class="branch-dot dot-human"></span>Paru-paru (Lungs)</span>
+              <span class="branch-toggle">▾</span>
+            </div>
+            <div class="branch-body">
+              <div class="branch-content">
+                <p>Gerbang antara udara luar dan darah. Setiap napas membawa oksigen masuk dan membuang karbon dioksida keluar.</p>
+                <div class="sub-branch">
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text">Pertukaran gas terjadi di <span class="sub-term">alveolus</span> — kantung udara kecil seukuran 0.2 mm</span></div>
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text">Total luas permukaan alveolus setara lapangan tenis — itu sebabnya pertukaran gas sangat efisien</span></div>
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text">Bernapas 15–20 kali per menit; lebih dari 20.000 napas sehari</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="branch-item">
+            <div class="branch-header" onclick="toggleBranch(this)">
+              <span class="branch-label"><span class="branch-dot dot-human"></span>Otak (Brain)</span>
+              <span class="branch-toggle">▾</span>
+            </div>
+            <div class="branch-body">
+              <div class="branch-content">
+                <p>Pusat komando seluruh tubuh dan rumah bagi pikiran, memori, serta emosi. Terdiri dari ~86 miliar neuron yang terhubung.</p>
+                <div class="sub-branch">
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text"><span class="sub-term">Cerebrum</span> — bagian terbesar. Tempat berpikir, berbicara, bergerak sadar.</span></div>
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text"><span class="sub-term">Cerebellum</span> — koordinasi gerakan dan keseimbangan</span></div>
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text"><span class="sub-term">Batang otak</span> — mengontrol fungsi otomatis: napas, detak jantung, tekanan darah</span></div>
+                </div>
+                <div class="quote-block q-human">
+                  <div class="quote-text">"Every organ is a universe protecting another."</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4. Body Systems -->
+    <div class="tree-item">
+      <div class="tree-header" onclick="toggleTree(this)">
+        <div class="tree-header-left">
+          <span class="tree-icon">⚙️</span>
+          <span class="tree-label">Body Systems — Sistem Tubuh</span>
+        </div>
+        <span class="tree-toggle">▾</span>
+      </div>
+      <div class="tree-body">
+        <p class="tree-desc">Organ-organ tidak bekerja sendiri — mereka bergabung dalam sistem yang saling mendukung untuk menjaga tubuh tetap hidup.</p>
+        <div class="branch">
+          <div class="branch-item">
+            <div class="branch-header" onclick="toggleBranch(this)">
+              <span class="branch-label"><span class="branch-dot dot-human"></span>Sistem Pencernaan (Digestive)</span>
+              <span class="branch-toggle">▾</span>
+            </div>
+            <div class="branch-body">
+              <div class="branch-content">
+                <p>Mengubah makanan menjadi energi dan nutrisi yang bisa digunakan sel. Proses dari mulut hingga usus besar.</p>
+                <div class="sub-branch">
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text">Mulut → Kerongkongan → Lambung → Usus kecil (penyerapan) → Usus besar → Anus</span></div>
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text">Hasil akhirnya: glukosa, asam amino, asam lemak yang masuk ke darah</span></div>
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text">Glukosa → masuk sel → <span class="sub-term">ATP</span> (energi) melalui proses <span class="sub-term">metabolisme</span></span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="branch-item">
+            <div class="branch-header" onclick="toggleBranch(this)">
+              <span class="branch-label"><span class="branch-dot dot-human"></span>Sistem Pernapasan (Respiratory)</span>
+              <span class="branch-toggle">▾</span>
+            </div>
+            <div class="branch-body">
+              <div class="branch-content">
+                <p>Memasok oksigen ke darah dan membuang karbon dioksida keluar tubuh.</p>
+                <div class="sub-branch">
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text">Hidung/mulut → Tenggorokan → <span class="sub-term">Trakea</span> → <span class="sub-term">Bronkus</span> → <span class="sub-term">Alveolus</span></span></div>
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text">O₂ masuk ke darah, CO₂ keluar — pertukaran gas yang vital</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="branch-item">
+            <div class="branch-header" onclick="toggleBranch(this)">
+              <span class="branch-label"><span class="branch-dot dot-human"></span>Sistem Sirkulasi (Circulatory)</span>
+              <span class="branch-toggle">▾</span>
+            </div>
+            <div class="branch-body">
+              <div class="branch-content">
+                <p>Jaringan jalan raya tubuh — mengantarkan oksigen, nutrisi, hormon, dan membuang limbah metabolisme.</p>
+                <div class="sub-branch">
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text"><span class="sub-term">Arteri</span> — membawa darah keluar dari jantung (penuh oksigen)</span></div>
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text"><span class="sub-term">Vena</span> — membawa darah kembali ke jantung (penuh CO₂)</span></div>
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text"><span class="sub-term">Kapiler</span> — pembuluh darah terkecil, tempat pertukaran nutrisi ke sel</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="branch-item">
+            <div class="branch-header" onclick="toggleBranch(this)">
+              <span class="branch-label"><span class="branch-dot dot-human"></span>Sistem Muskuloskeletal</span>
+              <span class="branch-toggle">▾</span>
+            </div>
+            <div class="branch-body">
+              <div class="branch-content">
+                <p>Rangka + otot = gerakan. 206 tulang dan lebih dari 600 otot bekerja bersama.</p>
+                <div class="sub-branch">
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text">Tulang: struktur tubuh, perlindungan organ vital, produksi sel darah merah</span></div>
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text">Otot rangka: dikendalikan sadar, menggerakkan anggota tubuh</span></div>
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text"><span class="sub-term">Tendon</span> menghubungkan otot ke tulang; <span class="sub-term">ligamen</span> menghubungkan tulang ke tulang</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="quote-block q-human" style="margin-top:16px;">
+          <div class="quote-text">"Life is millions of processes working in harmony."</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 5. Consciousness -->
+    <div class="tree-item">
+      <div class="tree-header" onclick="toggleTree(this)">
+        <div class="tree-header-left">
+          <span class="tree-icon">🧠</span>
+          <span class="tree-label">Consciousness — Kesadaran</span>
+        </div>
+        <span class="tree-toggle">▾</span>
+      </div>
+      <div class="tree-body">
+        <p class="tree-desc">Salah satu misteri terbesar sains: bagaimana jaringan listrik di otak menciptakan pikiran, perasaan, dan kesadaran diri?</p>
+        <div class="branch">
+          <div class="branch-item">
+            <div class="branch-header" onclick="toggleBranch(this)">
+              <span class="branch-label"><span class="branch-dot dot-human"></span>Korteks Serebral (Cortex)</span>
+              <span class="branch-toggle">▾</span>
+            </div>
+            <div class="branch-body">
+              <div class="branch-content">
+                <p>Lapisan luar otak — pusat berpikir, bahasa, kesadaran, dan pengambilan keputusan.</p>
+                <div class="sub-branch">
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text"><span class="sub-term">Lobus frontal</span> — logika, perencanaan, kepribadian</span></div>
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text"><span class="sub-term">Lobus temporal</span> — memori dan bahasa</span></div>
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text"><span class="sub-term">Lobus parietal</span> — pemrosesan sentuhan dan posisi tubuh</span></div>
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text"><span class="sub-term">Lobus oksipital</span> — penglihatan</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="branch-item">
+            <div class="branch-header" onclick="toggleBranch(this)">
+              <span class="branch-label"><span class="branch-dot dot-human"></span>Sistem Limbik — Pusat Emosi</span>
+              <span class="branch-toggle">▾</span>
+            </div>
+            <div class="branch-body">
+              <div class="branch-content">
+                <p>Bagian otak yang mengatur emosi, motivasi, dan memori jangka panjang.</p>
+                <div class="sub-branch">
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text"><span class="sub-term">Amigdala</span> — pusat respons rasa takut dan emosi kuat</span></div>
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text"><span class="sub-term">Hipokampus</span> — pembentukan dan penyimpanan memori</span></div>
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text"><span class="sub-term">Hipotalamus</span> — mengatur lapar, haus, suhu tubuh, dan hormon</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="branch-item">
+            <div class="branch-header" onclick="toggleBranch(this)">
+              <span class="branch-label"><span class="branch-dot dot-human"></span>Neuron — Jaringan Sinyal</span>
+              <span class="branch-toggle">▾</span>
+            </div>
+            <div class="branch-body">
+              <div class="branch-content">
+                <p><span class="sub-term">Neuron</span> adalah sel saraf yang mengirimkan sinyal listrik dan kimia. Kecepatan sinyal bisa mencapai 120 m/detik.</p>
+                <div class="sub-branch">
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text"><span class="sub-term">Dendrit</span> — menerima sinyal dari neuron lain</span></div>
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text"><span class="sub-term">Akson</span> — mengirimkan sinyal keluar</span></div>
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text"><span class="sub-term">Sinapsis</span> — celah kecil antar neuron tempat sinyal kimia (<span class="sub-term">neurotransmitter</span>) melompat</span></div>
+                </div>
+                <div class="quote-block q-human">
+                  <div class="quote-text">"The body lives, but the mind gives meaning."</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 6. Homeostasis -->
+    <div class="tree-item">
+      <div class="tree-header" onclick="toggleTree(this)">
+        <div class="tree-header-left">
+          <span class="tree-icon">🌡️</span>
+          <span class="tree-label">Homeostasis — Keseimbangan Tubuh</span>
+        </div>
+        <span class="tree-toggle">▾</span>
+      </div>
+      <div class="tree-body">
+        <p class="tree-desc">Tubuh selalu mempertahankan kondisi "ideal" di dalamnya — suhu, kadar gula, pH darah — meski dunia luar berubah-ubah.</p>
+        <div class="branch">
+          <div class="branch-item">
+            <div class="branch-header" onclick="toggleBranch(this)">
+              <span class="branch-label"><span class="branch-dot dot-human"></span>Pengaturan Suhu Tubuh</span>
+              <span class="branch-toggle">▾</span>
+            </div>
+            <div class="branch-body">
+              <div class="branch-content">
+                <p>Suhu normal 36–37°C dijaga sangat ketat. Jika terlalu panas, kita berkeringat. Jika dingin, kita menggigil — keduanya adalah cara tubuh mengatur suhu.</p>
+                <div class="sub-branch">
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text"><span class="sub-term">Hipotalamus</span> bertindak sebagai termostat biologis tubuh</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="branch-item">
+            <div class="branch-header" onclick="toggleBranch(this)">
+              <span class="branch-label"><span class="branch-dot dot-human"></span>Regulasi Gula Darah</span>
+              <span class="branch-toggle">▾</span>
+            </div>
+            <div class="branch-body">
+              <div class="branch-content">
+                <p>Kadar glukosa darah diatur sangat ketat melalui dua hormon yang berlawanan.</p>
+                <div class="sub-branch">
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text"><span class="sub-term">Insulin</span> — menurunkan gula darah, diproduksi pankreas ketika gula naik</span></div>
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text"><span class="sub-term">Glukagon</span> — menaikkan gula darah, diproduksi pankreas ketika gula turun</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="quote-block q-human" style="margin-top:16px;">
+          <div class="quote-text">"The body is always balancing itself."</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 7. Life Stages -->
+    <div class="tree-item">
+      <div class="tree-header" onclick="toggleTree(this)">
+        <div class="tree-header-left">
+          <span class="tree-icon">👶</span>
+          <span class="tree-label">Life Stages — Tahapan Kehidupan</span>
+        </div>
+        <span class="tree-toggle">▾</span>
+      </div>
+      <div class="tree-body">
+        <p class="tree-desc">Tubuh manusia terus berubah dari awal kehidupan hingga akhir — setiap tahap memiliki keistimewaan tersendiri.</p>
+        <div class="branch">
+          <div class="branch-item">
+            <div class="branch-header" onclick="toggleBranch(this)">
+              <span class="branch-label"><span class="branch-dot dot-human"></span>Tahapan Hidup Manusia</span>
+              <span class="branch-toggle">▾</span>
+            </div>
+            <div class="branch-body">
+              <div class="branch-content">
+                <div class="sub-branch">
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text"><strong>Prenatal</strong> — Di dalam kandungan: pembentukan seluruh sistem tubuh</span></div>
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text"><strong>Bayi (0–2 tahun)</strong> — Pertumbuhan otak paling pesat, pembentukan koneksi saraf</span></div>
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text"><strong>Anak-anak (3–12 tahun)</strong> — Perkembangan motorik, kognitif, dan sosial</span></div>
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text"><strong>Remaja (13–18 tahun)</strong> — Pubertas: perubahan hormon besar-besaran</span></div>
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text"><strong>Dewasa (19–60 tahun)</strong> — Puncak kapasitas fisik dan kognitif</span></div>
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text"><strong>Lansia (60+ tahun)</strong> — Proses penuaan sel, adaptasi, kebijaksanaan</span></div>
+                </div>
+                <div class="quote-block q-human">
+                  <div class="quote-text">"Every stage leaves a trace of life."</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<div class="section-sep"><div class="section-sep-dot"></div></div>
+
+<!-- ===== ANIMAL ===== -->
+<section id="animal" class="content-section">
+  <div class="section-header">
+    <span class="section-tag tag-animal">Anatomi Hewan</span>
+    <h2 class="section-title">Animal<br><em style="font-style:italic;color:var(--gold)">Anatomy</em></h2>
+    <div class="divider divider-animal"></div>
+    <p class="section-lead">Setiap makhluk memiliki caranya sendiri untuk bertahan — dari ikan di laut terdalam hingga burung di langit tertinggi.</p>
+  </div>
+
+  <div class="tree">
+
+    <div class="tree-item">
+      <div class="tree-header" onclick="toggleTree(this)">
+        <div class="tree-header-left">
+          <span class="tree-icon">🍖</span>
+          <span class="tree-label">Sistem Pencernaan Hewan</span>
+        </div>
+        <span class="tree-toggle">▾</span>
+      </div>
+      <div class="tree-body">
+        <p class="tree-desc">Berbeda hewan, berbeda cara mencerna makanannya — disesuaikan dengan jenis makanan dan gaya hidup mereka.</p>
+        <div class="branch">
+          <div class="branch-item">
+            <div class="branch-header" onclick="toggleBranch(this)">
+              <span class="branch-label"><span class="branch-dot dot-animal"></span>Hewan Ruminansia — Pemamah Biak</span>
+              <span class="branch-toggle">▾</span>
+            </div>
+            <div class="branch-body">
+              <div class="branch-content">
+                <p>Sapi, kambing, dan kerbau punya sistem pencernaan khusus untuk mencerna rumput yang keras. Mereka memiliki 4 ruang lambung!</p>
+                <div class="sub-branch">
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text"><span class="sub-term">Rumen</span> — ruang pertama, tempat fermentasi awal oleh bakteri</span></div>
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text"><span class="sub-term">Retikulum</span> — menyaring benda asing, memulai regurgitasi (makanan dikembalikan ke mulut)</span></div>
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text"><span class="sub-term">Omasum</span> — menyerap air dan nutrisi</span></div>
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text"><span class="sub-term">Abomasum</span> — lambung "sejati", pencernaan enzim seperti pada manusia</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="branch-item">
+            <div class="branch-header" onclick="toggleBranch(this)">
+              <span class="branch-label"><span class="branch-dot dot-animal"></span>Hewan Non-Ruminansia</span>
+              <span class="branch-toggle">▾</span>
+            </div>
+            <div class="branch-body">
+              <div class="branch-content">
+                <p>Anjing, kucing, manusia — satu lambung sederhana. Lebih efisien untuk makanan yang mudah dicerna.</p>
+                <div class="sub-branch">
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text">Karnivora: usus lebih pendek, pencernaan protein lebih cepat</span></div>
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text">Herbivora non-ruminan (kuda, kelinci): usus sangat panjang dengan sekum besar untuk fermentasi</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tree-item">
+      <div class="tree-header" onclick="toggleTree(this)">
+        <div class="tree-header-left">
+          <span class="tree-icon">🫁</span>
+          <span class="tree-label">Sistem Pernapasan Hewan</span>
+        </div>
+        <span class="tree-toggle">▾</span>
+      </div>
+      <div class="tree-body">
+        <p class="tree-desc">Cara mengambil oksigen sangat beragam — disesuaikan dengan lingkungan hidup masing-masing hewan.</p>
+        <div class="branch">
+          <div class="branch-item">
+            <div class="branch-header" onclick="toggleBranch(this)">
+              <span class="branch-label"><span class="branch-dot dot-animal"></span>Paru-paru (Vertebrata Darat)</span>
+              <span class="branch-toggle">▾</span>
+            </div>
+            <div class="branch-body">
+              <div class="branch-content">
+                <p>Mamalia, reptil, burung — semua bernapas dengan paru-paru. Burung punya sistem paru-paru satu arah yang jauh lebih efisien dari manusia.</p>
+                <div class="sub-branch">
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text">Burung: punya kantung udara (air sacs) sehingga aliran O₂ terus menerus, sangat efisien untuk terbang tinggi</span></div>
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text">Reptil: paru-paru lebih sederhana, kurang efisien — itu sebabnya mereka bergerak lambat saat dingin</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="branch-item">
+            <div class="branch-header" onclick="toggleBranch(this)">
+              <span class="branch-label"><span class="branch-dot dot-animal"></span>Insang (Ikan & Amfibi)</span>
+              <span class="branch-toggle">▾</span>
+            </div>
+            <div class="branch-body">
+              <div class="branch-content">
+                <p><span class="sub-term">Insang</span> mengekstrak oksigen yang larut di air. Air mengalir melewati insang, oksigen berpindah ke darah.</p>
+                <div class="sub-branch">
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text">Filamen insang memiliki luas permukaan sangat besar untuk pertukaran gas yang efisien</span></div>
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text">Amfibi muda (kecebong) bernapas dengan insang, dewasa berganti ke paru-paru + kulit</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="branch-item">
+            <div class="branch-header" onclick="toggleBranch(this)">
+              <span class="branch-label"><span class="branch-dot dot-animal"></span>Trakea (Serangga)</span>
+              <span class="branch-toggle">▾</span>
+            </div>
+            <div class="branch-body">
+              <div class="branch-content">
+                <p>Serangga tidak punya paru-paru. Mereka bernafas melalui <span class="sub-term">trakea</span> — sistem pipa kecil yang langsung membawa O₂ ke sel-sel tubuh.</p>
+                <div class="sub-branch">
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text">Udara masuk melalui <span class="sub-term">spirakel</span> (lubang kecil di sisi tubuh serangga)</span></div>
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text">Sistem ini efisien untuk tubuh kecil, tapi membatasi ukuran maksimal serangga</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tree-item">
+      <div class="tree-header" onclick="toggleTree(this)">
+        <div class="tree-header-left">
+          <span class="tree-icon">🩸</span>
+          <span class="tree-label">Sistem Sirkulasi Hewan</span>
+        </div>
+        <span class="tree-toggle">▾</span>
+      </div>
+      <div class="tree-body">
+        <p class="tree-desc">Ada dua jenis sistem peredaran darah pada hewan — tergantung kompleksitas tubuh mereka.</p>
+        <div class="branch">
+          <div class="branch-item">
+            <div class="branch-header" onclick="toggleBranch(this)">
+              <span class="branch-label"><span class="branch-dot dot-animal"></span>Sistem Tertutup (Vertebrata)</span>
+              <span class="branch-toggle">▾</span>
+            </div>
+            <div class="branch-body">
+              <div class="branch-content">
+                <p>Darah selalu mengalir di dalam pembuluh darah yang tertutup. Lebih efisien — tekanan bisa diatur tinggi untuk mengaliri tubuh besar.</p>
+                <div class="sub-branch">
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text">Contoh: ikan (1 pompa, 2 ruang), katak (2 pompa, 3 ruang), mamalia (2 pompa, 4 ruang)</span></div>
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text">Semakin kompleks hewan, semakin banyak ruang jantungnya</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="branch-item">
+            <div class="branch-header" onclick="toggleBranch(this)">
+              <span class="branch-label"><span class="branch-dot dot-animal"></span>Sistem Terbuka (Serangga, Moluska)</span>
+              <span class="branch-toggle">▾</span>
+            </div>
+            <div class="branch-body">
+              <div class="branch-content">
+                <p>Cairan tubuh (<span class="sub-term">hemolimfa</span>) tidak selalu di dalam pembuluh — sebagian mengalir bebas di rongga tubuh, membasahi organ langsung.</p>
+                <div class="sub-branch">
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text">Lebih sederhana dan hemat energi — cocok untuk hewan kecil</span></div>
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text">Tekanan rendah — itu sebabnya serangga tidak bisa terlalu besar</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tree-item">
+      <div class="tree-header" onclick="toggleTree(this)">
+        <div class="tree-header-left">
+          <span class="tree-icon">🧠</span>
+          <span class="tree-label">Sistem Saraf Hewan</span>
+        </div>
+        <span class="tree-toggle">▾</span>
+      </div>
+      <div class="tree-body">
+        <p class="tree-desc">Kompleksitas sistem saraf mencerminkan kemampuan adaptasi hewan — dari ganglia sederhana hingga otak yang sangat canggih.</p>
+        <div class="branch">
+          <div class="branch-item">
+            <div class="branch-header" onclick="toggleBranch(this)">
+              <span class="branch-label"><span class="branch-dot dot-animal"></span>Otak Kompleks (Mamalia)</span>
+              <span class="branch-toggle">▾</span>
+            </div>
+            <div class="branch-body">
+              <div class="branch-content">
+                <p>Lumba-lumba, gajah, simpanse, dan anjing laut — mereka memiliki korteks otak yang berkembang baik, memungkinkan pembelajaran, memori, dan perilaku sosial.</p>
+                <div class="sub-branch">
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text">Lumba-lumba: memiliki kesadaran diri — bisa mengenali dirinya di cermin</span></div>
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text">Burung corvid (gagak, beo): problem-solving yang mengagumkan meskipun otak kecil</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="branch-item">
+            <div class="branch-header" onclick="toggleBranch(this)">
+              <span class="branch-label"><span class="branch-dot dot-animal"></span>Ganglia Sederhana (Invertebrata)</span>
+              <span class="branch-toggle">▾</span>
+            </div>
+            <div class="branch-body">
+              <div class="branch-content">
+                <p><span class="sub-term">Ganglia</span> adalah kumpulan neuron sederhana (seperti "otak mini"). Cukup untuk mengontrol gerakan dasar dan respons terhadap lingkungan.</p>
+                <div class="sub-branch">
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text">Cacing tanah: ganglia di setiap segmen tubuh untuk koordinasi gerakan</span></div>
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text">Gurita — luar biasa! Punya neuron di setiap lengannya, bisa bertindak mandiri</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tree-item">
+      <div class="tree-header" onclick="toggleTree(this)">
+        <div class="tree-header-left">
+          <span class="tree-icon">🥚</span>
+          <span class="tree-label">Reproduksi Hewan</span>
+        </div>
+        <span class="tree-toggle">▾</span>
+      </div>
+      <div class="tree-body">
+        <p class="tree-desc">Strategi reproduksi sangat beragam — mencerminkan adaptasi hewan terhadap lingkungannya.</p>
+        <div class="branch">
+          <div class="branch-item">
+            <div class="branch-header" onclick="toggleBranch(this)">
+              <span class="branch-label"><span class="branch-dot dot-animal"></span>Ovipar — Bertelur</span>
+              <span class="branch-toggle">▾</span>
+            </div>
+            <div class="branch-body">
+              <div class="branch-content">
+                <p>Embrio berkembang di luar tubuh induk — di dalam telur. Lebih hemat energi bagi induk.</p>
+                <div class="sub-branch">
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text">Contoh: semua burung, sebagian besar reptil, ikan, dan amfibi</span></div>
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text">Kuning telur = sumber nutrisi bagi embrio yang sedang berkembang</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="branch-item">
+            <div class="branch-header" onclick="toggleBranch(this)">
+              <span class="branch-label"><span class="branch-dot dot-animal"></span>Vivipar — Melahirkan</span>
+              <span class="branch-toggle">▾</span>
+            </div>
+            <div class="branch-body">
+              <div class="branch-content">
+                <p>Embrio berkembang di dalam rahim induk, mendapat nutrisi langsung melalui <span class="sub-term">plasenta</span>. Keturunan lahir dalam kondisi lebih matang.</p>
+                <div class="sub-branch">
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text">Contoh: semua mamalia (kecuali platipus dan echidna)</span></div>
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text">Paus: melahirkan anak yang langsung bisa berenang!</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="branch-item">
+            <div class="branch-header" onclick="toggleBranch(this)">
+              <span class="branch-label"><span class="branch-dot dot-animal"></span>Ovovivipar — Kombinasi</span>
+              <span class="branch-toggle">▾</span>
+            </div>
+            <div class="branch-body">
+              <div class="branch-content">
+                <p>Telur berkembang di dalam tubuh induk tapi tanpa plasenta. Anak lahir hidup tapi nutrisinya dari kuning telur.</p>
+                <div class="sub-branch">
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text">Contoh: beberapa ular (ular piton), hiu tertentu, kadal</span></div>
+                </div>
+                <div class="quote-block q-animal">
+                  <div class="quote-text">"Every creature has its own way to survive."</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<div class="section-sep"><div class="section-sep-dot"></div></div>
+
+<!-- ===== PLANT ===== -->
+<section id="plant" class="content-section">
+  <div class="section-header">
+    <span class="section-tag tag-plant">Anatomi Tumbuhan</span>
+    <h2 class="section-title">Plant<br><em style="font-style:italic;color:var(--emerald-soft)">Anatomy</em></h2>
+    <div class="divider divider-plant"></div>
+    <p class="section-lead">Dalam diam, tumbuhan bekerja keras — mengubah sinar matahari menjadi kehidupan untuk seluruh ekosistem bumi.</p>
+  </div>
+
+  <div class="tree">
+
+    <div class="tree-item">
+      <div class="tree-header" onclick="toggleTree(this)">
+        <div class="tree-header-left">
+          <span class="tree-icon">🔬</span>
+          <span class="tree-label">Sel Tumbuhan</span>
+        </div>
+        <span class="tree-toggle">▾</span>
+      </div>
+      <div class="tree-body">
+        <p class="tree-desc">Sel tumbuhan memiliki beberapa fitur unik yang tidak dimiliki sel hewan — fitur inilah yang memungkinkan tumbuhan hidup sangat berbeda.</p>
+        <div class="branch">
+          <div class="branch-item">
+            <div class="branch-header" onclick="toggleBranch(this)">
+              <span class="branch-label"><span class="branch-dot dot-plant"></span>Dinding Sel (Cell Wall)</span>
+              <span class="branch-toggle">▾</span>
+            </div>
+            <div class="branch-body">
+              <div class="branch-content">
+                <p>Lapisan keras di luar membran sel tumbuhan, terbuat dari <span class="sub-term">selulosa</span>. Memberikan bentuk, kekuatan, dan perlindungan.</p>
+                <div class="sub-branch">
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text">Sel hewan TIDAK punya dinding sel — itu sebabnya hewan bisa bergerak fleksibel</span></div>
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text"><span class="sub-term">Selulosa</span> adalah polimer glukosa — sama seperti pati, tapi susunannya berbeda sehingga sangat kuat</span></div>
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text">Dinding sel kayu mengandung <span class="sub-term">lignin</span> — membuat pohon bisa berdiri tegak selama ratusan tahun</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="branch-item">
+            <div class="branch-header" onclick="toggleBranch(this)">
+              <span class="branch-label"><span class="branch-dot dot-plant"></span>Kloroplas (Chloroplast)</span>
+              <span class="branch-toggle">▾</span>
+            </div>
+            <div class="branch-body">
+              <div class="branch-content">
+                <p>Pabrik energi tumbuhan! Di sinilah <span class="sub-term">fotosintesis</span> terjadi — mengubah cahaya matahari menjadi makanan kimia.</p>
+                <div class="sub-branch">
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text"><span class="sub-term">Klorofil</span> — pigmen hijau di dalam kloroplas yang menyerap cahaya (merah dan biru, bukan hijau — itu yang dipantulkan!)</span></div>
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text"><span class="sub-term">Grana</span> — tumpukan membran dalam kloroplas, tempat reaksi cahaya berlangsung</span></div>
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text"><span class="sub-term">Stroma</span> — cairan di sekitar grana, tempat reaksi gelap (siklus Calvin) berlangsung</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="branch-item">
+            <div class="branch-header" onclick="toggleBranch(this)">
+              <span class="branch-label"><span class="branch-dot dot-plant"></span>Vakuola Sentral</span>
+              <span class="branch-toggle">▾</span>
+            </div>
+            <div class="branch-body">
+              <div class="branch-content">
+                <p>Kantung besar berisi air dan nutrisi yang bisa mengisi hingga 90% volume sel tumbuhan. Fungsinya sangat beragam.</p>
+                <div class="sub-branch">
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text">Menjaga <span class="sub-term">tekanan turgor</span> — tekanan yang membuat batang dan daun tetap tegak</span></div>
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text">Menyimpan nutrisi, pigmen warna, dan bahkan racun sebagai pertahanan dari hama</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tree-item">
+      <div class="tree-header" onclick="toggleTree(this)">
+        <div class="tree-header-left">
+          <span class="tree-icon">🧱</span>
+          <span class="tree-label">Jaringan Tumbuhan</span>
+        </div>
+        <span class="tree-toggle">▾</span>
+      </div>
+      <div class="tree-body">
+        <p class="tree-desc">Tumbuhan memiliki berbagai jenis jaringan yang bekerja bersama untuk menunjang kehidupan.</p>
+        <div class="branch">
+          <div class="branch-item">
+            <div class="branch-header" onclick="toggleBranch(this)">
+              <span class="branch-label"><span class="branch-dot dot-plant"></span>Epidermis — Lapisan Kulit Tumbuhan</span>
+              <span class="branch-toggle">▾</span>
+            </div>
+            <div class="branch-body">
+              <div class="branch-content">
+                <p>Lapisan terluar tumbuhan — pelindung dari kekeringan, serangga, dan infeksi.</p>
+                <div class="sub-branch">
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text"><span class="sub-term">Kutikula</span> — lapisan lilin di atas epidermis daun, mencegah penguapan air berlebihan</span></div>
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text"><span class="sub-term">Stomata</span> — pori-pori di daun untuk pertukaran gas CO₂ dan O₂, serta pengaturan air</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="branch-item">
+            <div class="branch-header" onclick="toggleBranch(this)">
+              <span class="branch-label"><span class="branch-dot dot-plant"></span>Xilem — Pipa Air</span>
+              <span class="branch-toggle">▾</span>
+            </div>
+            <div class="branch-body">
+              <div class="branch-content">
+                <p><span class="sub-term">Xilem</span> adalah jaringan pengangkut air dan mineral dari akar ke daun. Bayangkan seperti pipa air dalam batang tumbuhan.</p>
+                <div class="sub-branch">
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text">Air naik melawan gravitasi melalui proses <span class="sub-term">kapilaritas</span> dan <span class="sub-term">transpirasi</span></span></div>
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text">Xilem adalah sel mati yang kosong — berfungsi seperti pipa pasif</span></div>
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text">Pohon tinggi 100 meter pun bisa mengangkut air ke puncaknya!</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="branch-item">
+            <div class="branch-header" onclick="toggleBranch(this)">
+              <span class="branch-label"><span class="branch-dot dot-plant"></span>Floem — Pipa Makanan</span>
+              <span class="branch-toggle">▾</span>
+            </div>
+            <div class="branch-body">
+              <div class="branch-content">
+                <p><span class="sub-term">Floem</span> mengangkut hasil fotosintesis (gula/sukrosa) dari daun ke seluruh bagian tumbuhan yang membutuhkan energi.</p>
+                <div class="sub-branch">
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text">Floem adalah sel hidup — aktif "memompa" gula ke seluruh tanaman</span></div>
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text">Mengalir ke bawah (ke akar) tapi juga bisa ke atas (ke buah yang sedang berkembang)</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="branch-item">
+            <div class="branch-header" onclick="toggleBranch(this)">
+              <span class="branch-label"><span class="branch-dot dot-plant"></span>Parenkim — Jaringan Serba Guna</span>
+              <span class="branch-toggle">▾</span>
+            </div>
+            <div class="branch-body">
+              <div class="branch-content">
+                <p>Jaringan yang paling banyak di tubuh tumbuhan — fleksibel dan punya banyak fungsi.</p>
+                <div class="sub-branch">
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text">Fotosintesis (di daun, penuh kloroplas)</span></div>
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text">Penyimpanan cadangan makanan (di umbi, seperti kentang)</span></div>
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text">Penyembuhan luka — bisa berdiferensiasi kembali menjadi sel lain</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tree-item">
+      <div class="tree-header" onclick="toggleTree(this)">
+        <div class="tree-header-left">
+          <span class="tree-icon">🌿</span>
+          <span class="tree-label">Organ Tumbuhan</span>
+        </div>
+        <span class="tree-toggle">▾</span>
+      </div>
+      <div class="tree-body">
+        <p class="tree-desc">Lima organ utama tumbuhan, masing-masing dengan peran yang sangat spesifik namun saling mendukung.</p>
+        <div class="branch">
+          <div class="branch-item">
+            <div class="branch-header" onclick="toggleBranch(this)">
+              <span class="branch-label"><span class="branch-dot dot-plant"></span>Akar (Root)</span>
+              <span class="branch-toggle">▾</span>
+            </div>
+            <div class="branch-body">
+              <div class="branch-content">
+                <p>Jangkar dan mulut tumbuhan — menyerap air dan mineral dari tanah, serta menopang seluruh tubuh tumbuhan.</p>
+                <div class="sub-branch">
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text"><span class="sub-term">Rambut akar</span> — jutaan tonjolan kecil yang memperluas permukaan penyerapan</span></div>
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text">Beberapa akar menyimpan cadangan makanan: wortel, ubi jalar, lobak</span></div>
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text">Akar pohon bisa menyebar sejauh 3x lebar tajuk pohon!</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="branch-item">
+            <div class="branch-header" onclick="toggleBranch(this)">
+              <span class="branch-label"><span class="branch-dot dot-plant"></span>Batang (Stem)</span>
+              <span class="branch-toggle">▾</span>
+            </div>
+            <div class="branch-body">
+              <div class="branch-content">
+                <p>Penopang tubuh tumbuhan dan jalan raya transportasi — xilem dan floem berjalan sepanjang batang.</p>
+                <div class="sub-branch">
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text">Batang kayu (pohon): diperkuat lignin, bisa bertahan ratusan tahun</span></div>
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text">Batang herba (sayuran): lunak, berair, bergantung pada tekanan turgor untuk tetap tegak</span></div>
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text">Kaktus menyimpan air di batangnya yang tebal dan berdaging</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="branch-item">
+            <div class="branch-header" onclick="toggleBranch(this)">
+              <span class="branch-label"><span class="branch-dot dot-plant"></span>Daun (Leaf)</span>
+              <span class="branch-toggle">▾</span>
+            </div>
+            <div class="branch-body">
+              <div class="branch-content">
+                <p>Panel surya tumbuhan — hampir semua fotosintesis terjadi di sini. Bentuknya sangat teroptimasi untuk menangkap cahaya.</p>
+                <div class="sub-branch">
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text">Tipis dan lebar = maksimalkan penyerapan cahaya dan difusi CO₂</span></div>
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text"><span class="sub-term">Mesofil palisade</span> — sel penuh kloroplas di bagian atas daun, menghadap cahaya</span></div>
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text"><span class="sub-term">Mesofil spons</span> — sel lebih longgar di bagian bawah, untuk pertukaran gas</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="branch-item">
+            <div class="branch-header" onclick="toggleBranch(this)">
+              <span class="branch-label"><span class="branch-dot dot-plant"></span>Bunga & Buah</span>
+              <span class="branch-toggle">▾</span>
+            </div>
+            <div class="branch-body">
+              <div class="branch-content">
+                <p>Organ reproduksi tumbuhan — bunga untuk penyerbukan, buah untuk penyebaran biji.</p>
+                <div class="sub-branch">
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text"><span class="sub-term">Stamen</span> (benang sari) menghasilkan serbuk sari (sel kelamin jantan)</span></div>
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text"><span class="sub-term">Pistil</span> (putik) mengandung ovum (sel telur), setelah dibuahi menjadi biji</span></div>
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text">Buah berkembang dari dinding ovarium — melindungi dan menyebarkan biji melalui hewan yang memakannya</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tree-item">
+      <div class="tree-header" onclick="toggleTree(this)">
+        <div class="tree-header-left">
+          <span class="tree-icon">⬆️</span>
+          <span class="tree-label">Sistem Transportasi Tumbuhan</span>
+        </div>
+        <span class="tree-toggle">▾</span>
+      </div>
+      <div class="tree-body">
+        <p class="tree-desc">Tanpa jantung, tumbuhan tetap bisa mengangkut air dan makanan ke seluruh tubuhnya — menggunakan hukum fisika dan kimia yang cerdas.</p>
+        <div class="branch">
+          <div class="branch-item">
+            <div class="branch-header" onclick="toggleBranch(this)">
+              <span class="branch-label"><span class="branch-dot dot-plant"></span>Xilem — Air Naik ke Atas</span>
+              <span class="branch-toggle">▾</span>
+            </div>
+            <div class="branch-body">
+              <div class="branch-content">
+                <p>Air mengalir dari akar ke daun melalui xilem, melawan gravitasi — didorong oleh kombinasi beberapa gaya.</p>
+                <div class="sub-branch">
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text"><span class="sub-term">Transpirasi</span> — penguapan air dari daun menciptakan "tarikan" yang menarik air naik</span></div>
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text"><span class="sub-term">Kapilaritas</span> — air "menempel" pada dinding xilem yang sempit, membantu mendaki</span></div>
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text"><span class="sub-term">Tekanan akar</span> — akar aktif mendorong air ke atas</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="branch-item">
+            <div class="branch-header" onclick="toggleBranch(this)">
+              <span class="branch-label"><span class="branch-dot dot-plant"></span>Floem — Makanan Turun & Naik</span>
+              <span class="branch-toggle">▾</span>
+            </div>
+            <div class="branch-body">
+              <div class="branch-content">
+                <p>Hasil fotosintesis berupa sukrosa diangkut floem ke seluruh bagian tumbuhan yang membutuhkan energi.</p>
+                <div class="sub-branch">
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text">Bergerak dua arah — dari sumber (source/daun) ke penampungan (sink/akar, buah, biji)</span></div>
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text">Konsentrasi gula tinggi di sumber menciptakan tekanan osmotik yang mendorong aliran</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tree-item">
+      <div class="tree-header" onclick="toggleTree(this)">
+        <div class="tree-header-left">
+          <span class="tree-icon">☀️</span>
+          <span class="tree-label">Fotosintesis — Mengubah Cahaya Menjadi Kehidupan</span>
+        </div>
+        <span class="tree-toggle">▾</span>
+      </div>
+      <div class="tree-body">
+        <p class="tree-desc">Proses paling fundamental di bumi — tanpa fotosintesis, hampir semua kehidupan tidak akan ada.</p>
+        <div class="branch">
+          <div class="branch-item">
+            <div class="branch-header" onclick="toggleBranch(this)">
+              <span class="branch-label"><span class="branch-dot dot-plant"></span>Persamaan Dasar Fotosintesis</span>
+              <span class="branch-toggle">▾</span>
+            </div>
+            <div class="branch-body">
+              <div class="branch-content">
+                <p style="font-family:'Space Mono',monospace;font-size:0.8rem;color:var(--emerald-soft);margin-bottom:10px;">6CO₂ + 6H₂O + Energi Cahaya → C₆H₁₂O₆ + 6O₂</p>
+                <p>Artinya: 6 molekul karbon dioksida + 6 molekul air + energi cahaya → 1 molekul glukosa (gula) + 6 molekul oksigen.</p>
+                <div class="sub-branch">
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text">CO₂ masuk melalui stomata dari udara bebas</span></div>
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text">H₂O diserap dari tanah melalui akar dan xilem</span></div>
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text">O₂ yang kita hirup adalah "limbah" dari proses fotosintesis tumbuhan!</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="branch-item">
+            <div class="branch-header" onclick="toggleBranch(this)">
+              <span class="branch-label"><span class="branch-dot dot-plant"></span>Dua Tahap Fotosintesis</span>
+              <span class="branch-toggle">▾</span>
+            </div>
+            <div class="branch-body">
+              <div class="branch-content">
+                <p>Fotosintesis tidak terjadi dalam satu langkah — ada dua tahap besar yang saling bergantung.</p>
+                <div class="sub-branch">
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text"><strong>Reaksi Terang</strong> (di membran tilakoid/grana): Cahaya dipecah air, menghasilkan ATP dan NADPH sebagai "pembawa energi", serta melepaskan O₂</span></div>
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text"><strong>Siklus Calvin / Reaksi Gelap</strong> (di stroma): ATP dan NADPH dari reaksi terang digunakan untuk mengubah CO₂ menjadi glukosa</span></div>
+                  <div class="sub-item"><div class="sub-dot"></div><span class="sub-text">Reaksi gelap tidak butuh cahaya langsung — bisa terjadi siang atau malam</span></div>
+                </div>
+                <div class="quote-block q-plant">
+                  <div class="quote-text">"Plants are Earth's silent energy factories."</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ENDING -->
+<div class="section-sep"><div class="section-sep-dot"></div></div>
+<section id="ending">
+  <p class="ending-quote">"Life is not just biology — it is a masterpiece of systems, cells, and consciousness."</p>
+  <div class="ending-line"></div>
+  <div class="ending-credit"><span>rjw_2026</span></div>
+</section>
+
+<script>
+// ===== LOADER =====
+window.addEventListener('load', () => {
+  setTimeout(() => {
+    document.getElementById('loader').classList.add('hidden');
+  }, 2200);
+});
+
+// ===== CANVAS COSMOS =====
+(function() {
+  const canvas = document.getElementById('cosmos');
+  const ctx = canvas.getContext('2d');
+  let W, H, stars = [], meteors = [], particles = [];
+
+  function resize() {
+    W = canvas.width = window.innerWidth;
+    H = canvas.height = window.innerHeight;
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  // Stars
+  for(let i=0; i<180; i++) {
+    stars.push({
+      x: Math.random(), y: Math.random(),
+      r: Math.random()*1.2 + 0.2,
+      a: Math.random()*0.6 + 0.2,
+      speed: Math.random()*0.0004 + 0.0001,
+      phase: Math.random()*Math.PI*2
+    });
+  }
+
+  // Particles
+  for(let i=0; i<40; i++) {
+    particles.push({
+      x: Math.random()*W, y: Math.random()*H,
+      vx: (Math.random()-0.5)*0.15,
+      vy: (Math.random()-0.5)*0.15,
+      r: Math.random()*1.5+0.5,
+      a: Math.random()*0.3+0.05,
+      color: ['rgba(58,163,212,', 'rgba(42,157,120,', 'rgba(124,92,191,'][Math.floor(Math.random()*3)]
+    });
+  }
+
+  function spawnMeteor() {
+    meteors.push({
+      x: Math.random()*W*1.5,
+      y: -20,
+      vx: -2.5 - Math.random()*2,
+      vy: 1.2 + Math.random()*1.5,
+      len: 80 + Math.random()*80,
+      a: 1,
+      life: 1
+    });
+  }
+  setInterval(spawnMeteor, 3500 + Math.random()*3000);
+
+  function draw(t) {
+    ctx.clearRect(0, 0, W, H);
+
+    // Background gradient
+    const bg = ctx.createRadialGradient(W*0.3, H*0.3, 0, W*0.5, H*0.5, W*0.9);
+    bg.addColorStop(0, 'rgba(13,21,41,1)');
+    bg.addColorStop(0.5, 'rgba(10,14,26,1)');
+    bg.addColorStop(1, 'rgba(8,11,22,1)');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0,0,W,H);
+
+    // Nebula hints
+    function nebula(x,y,r,color) {
+      const g = ctx.createRadialGradient(x,y,0,x,y,r);
+      g.addColorStop(0, color.replace('X','0.06'));
+      g.addColorStop(1, color.replace('X','0'));
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); ctx.fill();
+    }
+    nebula(W*0.2, H*0.25, W*0.3, 'rgba(26,107,82,X)');
+    nebula(W*0.8, H*0.7, W*0.35, 'rgba(74,53,128,X)');
+    nebula(W*0.6, H*0.15, W*0.25, 'rgba(30,111,160,X)');
+
+    // Stars
+    stars.forEach(s => {
+      const pulse = Math.sin(t*s.speed*1000 + s.phase)*0.3 + 0.7;
+      ctx.globalAlpha = s.a * pulse;
+      ctx.fillStyle = '#dde8f5';
+      ctx.beginPath();
+      ctx.arc(s.x*W, s.y*H, s.r, 0, Math.PI*2);
+      ctx.fill();
+    });
+
+    // Particles
+    particles.forEach(p => {
+      p.x += p.vx; p.y += p.vy;
+      if(p.x < 0) p.x = W; if(p.x > W) p.x = 0;
+      if(p.y < 0) p.y = H; if(p.y > H) p.y = 0;
+      ctx.globalAlpha = p.a;
+      ctx.fillStyle = p.color + p.a + ')';
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI*2); ctx.fill();
+    });
+
+    // Meteors
+    meteors.forEach((m,i) => {
+      m.x += m.vx; m.y += m.vy;
+      m.life -= 0.012;
+      if(m.life <= 0 || m.y > H + 50) { meteors.splice(i,1); return; }
+      const angle = Math.atan2(m.vy, m.vx);
+      const tail = ctx.createLinearGradient(
+        m.x, m.y,
+        m.x - Math.cos(angle)*m.len,
+        m.y - Math.sin(angle)*m.len
+      );
+      tail.addColorStop(0, `rgba(220,235,255,${m.life*0.9})`);
+      tail.addColorStop(1, 'rgba(220,235,255,0)');
+      ctx.globalAlpha = m.life;
+      ctx.strokeStyle = tail;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(m.x, m.y);
+      ctx.lineTo(m.x - Math.cos(angle)*m.len, m.y - Math.sin(angle)*m.len);
+      ctx.stroke();
+    });
+
+    ctx.globalAlpha = 1;
+    requestAnimationFrame(draw);
+  }
+  requestAnimationFrame(draw);
+})();
+
+// ===== TREE TOGGLE =====
+function toggleTree(header) {
+  const item = header.closest('.tree-item');
+  const body = item.querySelector('.tree-body');
+  const isOpen = item.classList.contains('open');
+  item.classList.toggle('open', !isOpen);
+  body.classList.toggle('open', !isOpen);
+}
+
+function toggleBranch(header) {
+  const item = header.closest('.branch-item');
+  const body = item.querySelector('.branch-body');
+  const isOpen = item.classList.contains('open');
+  item.classList.toggle('open', !isOpen);
+  body.classList.toggle('open', !isOpen);
+}
+
+// ===== SCROLL ANIMATIONS =====
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(e => {
+    if(e.isIntersecting) {
+      e.target.classList.add('visible');
+    }
+  });
+}, { threshold: 0.1, rootMargin: '0px 0px -40px 0px' });
+
+document.querySelectorAll('.cat-card, .tree-item, .ending-quote').forEach((el, i) => {
+  if(el.classList.contains('cat-card') || el.classList.contains('tree-item')) {
+    el.style.transitionDelay = (i % 4) * 0.08 + 's';
+  }
+  observer.observe(el);
+});
+
+// ===== CARD TILT =====
+document.querySelectorAll('.cat-card').forEach(card => {
+  card.addEventListener('mousemove', e => {
+    const rect = card.getBoundingClientRect();
+    const x = (e.clientX - rect.left) / rect.width - 0.5;
+    const y = (e.clientY - rect.top) / rect.height - 0.5;
+    card.style.transform = `translateY(-6px) rotateX(${-y*6}deg) rotateY(${x*6}deg)`;
+  });
+  card.addEventListener('mouseleave', () => {
+    card.style.transform = '';
+  });
+});
+</script>
+</body>
+</html>
